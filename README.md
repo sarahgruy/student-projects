@@ -1,3 +1,6 @@
+My website is deployed using vercel, it can be visited using this link:
+https://szrah-portfolio.vercel.app/  
+
 1. Install Python if you haven't already.
 2. Go to your working directory.
 3. (Recommended) Create a virtual environment:
