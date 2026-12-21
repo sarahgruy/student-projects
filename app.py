@@ -7,6 +7,8 @@ from routes.Lab_3 import linked_bp
 from routes.stack import stack_bp
 from routes.area import area_bp
 from routes.queue_dq import queue_bp
+from routes.sort import sorting_bp
+from routes.search import search_bp
 from routes.tree import tree_bp
 
 app = Flask(__name__)
@@ -15,6 +17,8 @@ app.register_blueprint(linked_bp)
 app.register_blueprint(stack_bp)
 app.register_blueprint(area_bp)
 app.register_blueprint(queue_bp)
+app.register_blueprint(sorting_bp)
+app.register_blueprint(search_bp)
 app.register_blueprint(tree_bp)
 
 @app.context_processor

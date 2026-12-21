@@ -3,88 +3,80 @@
 {% block bodyclass %}page-tool page-sort{% endblock %} 
 
 {% block content %}
+
 <section class="tool-card ll st">
   <div class="back-row"><a class="back-link" href="{{ url_for('works') }}">&larr; Back to Works</a></div>
   <h1 id="algo-title">Bubble Sort</h1>
   <p class="welcome" id="algo-desc">Watch how bubble sort repeatedly steps through the list, compares adjacent elements, and swaps them if they are in the wrong order.</p>
 
   <!-- Horizontal Algorithm Navigation (centered) -->
-  <div id="algo-nav" style="display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 20px 0 25px;">
-    <button class="b add" id="nav-bubble" onclick="switchAlgorithm('bubble')" style="width: auto;">Bubble Sort</button>
-    <button class="b btn-outline" id="nav-selection" onclick="switchAlgorithm('selection')" style="width: auto;">Selection Sort</button>
-    <button class="b btn-outline" id="nav-insertion" onclick="switchAlgorithm('insertion')" style="width: auto;">Insertion Sort</button>
-    <button class="b btn-outline" id="nav-merge" onclick="switchAlgorithm('merge')" style="width: auto;">Merge Sort</button>
-    <button class="b btn-outline" id="nav-quick" onclick="switchAlgorithm('quick')" style="width: auto;">Quicksort</button>
+  <div id="algo-nav">
+    <button class="b add" id="nav-bubble" onclick="switchAlgorithm('bubble')">Bubble Sort</button>
+    <button class="b btn-outline" id="nav-selection" onclick="switchAlgorithm('selection')">Selection Sort</button>
+    <button class="b btn-outline" id="nav-insertion" onclick="switchAlgorithm('insertion')">Insertion Sort</button>
+    <button class="b btn-outline" id="nav-merge" onclick="switchAlgorithm('merge')">Merge Sort</button>
+    <button class="b btn-outline" id="nav-quick" onclick="switchAlgorithm('quick')">Quicksort</button>
   </div>
 
-  <div class="grid" style="display: grid; grid-template-columns: 3fr 1.5fr; gap: 20px; align-items: stretch;">
+  <div class="sort-grid">
 
     <!-- Visualizer Canvas Area -->
-    <section class="panel" style="display: flex; flex-direction: column;">
+    <section class="panel viz-panel">
       <h2>Visualization</h2>
-      <div id="visualizer-container" style="display: flex; align-items: flex-end; justify-content: center; flex: 1; min-height: 390px; background: #f0f0f0; border-radius: 10px; padding: 20px; gap: 15px;">
+      <div id="visualizer-container">
         <!-- Columns are injected dynamically here -->
       </div>
     </section>
 
     <!-- Controls & Status -->
-    <div style="display: flex; flex-direction: column;">
-      <section class="panel" style="text-align: center; flex: 1;">
-        <h2 style="font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 600; color: #4a3f3c; margin-bottom: 18px;">Controls</h2>
-        <div style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
-          <button id="generate-btn" onclick="generateRandomArray()"
-            style="background: #b97560; color: #fff; border: 2px solid #b97560; border-radius: 999px; padding: 12px 28px; font-family: 'Quicksand', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 14px rgba(185,117,96,0.35);">
+    <div class="controls-col">
+      <section class="panel controls-panel">
+        <h2 class="controls-title">Controls</h2>
+        <div class="controls-stack">
+          <button id="generate-btn" class="sort-btn-solid" onclick="generateRandomArray()">
             Generate Random Array
           </button>
 
           <!-- Custom array input -->
-          <div style="width: 100%; max-width: 260px;">
-            <label for="custom-input" style="display: block; font-family: 'Quicksand', sans-serif; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: #4a3f3c; margin-bottom: 6px;">Your Own Array</label>
-            <div style="display: flex; gap: 6px;">
+          <div class="custom-wrap">
+            <label for="custom-input" class="field-label">Your Own Array</label>
+            <div class="custom-row">
               <input type="text" id="custom-input" placeholder="e.g. 23,16,50,35" autocomplete="off"
-                onkeydown="if (event.key === 'Enter') applyCustomArray()"
-                style="flex: 1; min-width: 0; border: 1.5px solid #b97560; border-radius: 999px; padding: 9px 14px; font-family: 'Quicksand', sans-serif; font-size: 14px; color: #4a3f3c; background: #fff; outline: none;">
-              <button id="custom-btn" onclick="applyCustomArray()"
-                style="background: #b97560; color: #fff; border: 2px solid #b97560; border-radius: 999px; padding: 9px 16px; font-family: 'Quicksand', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer;">
-                Set
-              </button>
+                onkeydown="if (event.key === 'Enter') applyCustomArray()">
+              <button id="custom-btn" onclick="applyCustomArray()">Set</button>
             </div>
-            <div style="font-size: 11px; color: #999; margin-top: 4px;">Whole numbers 1&ndash;50, separated by commas.</div>
+            <div class="field-hint">Whole numbers 1&ndash;50, separated by commas.</div>
           </div>
-          <button id="sort-btn" onclick="startSortingRun()"
-            style="background: #fff; color: #b97560; border: 1.5px solid #b97560; border-radius: 999px; padding: 11px 28px; font-family: 'Quicksand', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer;">
+          <button id="sort-btn" class="sort-btn-outline" onclick="startSortingRun()">
             Start Bubble Sort
           </button>
 
           <!-- Pause / Play + Restart -->
-          <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-            <button id="pause-btn" onclick="togglePause()" disabled
-              style="background: #fff; color: #b97560; border: 1.5px solid #b97560; border-radius: 999px; padding: 9px 22px; font-family: 'Quicksand', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; opacity: 0.5;">
+          <div class="ctl-row">
+            <button id="pause-btn" class="sort-btn-small" onclick="togglePause()" disabled>
               &#10074;&#10074; Pause
             </button>
-            <button id="restart-btn" onclick="restartRun()" disabled
-              style="background: #fff; color: #b97560; border: 1.5px solid #b97560; border-radius: 999px; padding: 9px 22px; font-family: 'Quicksand', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; opacity: 0.5;">
+            <button id="restart-btn" class="sort-btn-small" onclick="restartRun()" disabled>
               &#8635; Restart
             </button>
           </div>
 
           <!-- Speed (0.5x - 2.0x) -->
-          <div style="width: 100%; max-width: 240px;">
-            <label for="speed-slider" style="display: flex; justify-content: space-between; align-items: baseline; font-family: 'Quicksand', sans-serif; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: #4a3f3c; margin-bottom: 6px;">
+          <div class="speed-wrap">
+            <label for="speed-slider" class="field-label speed-label">
               <span>Speed</span>
-              <span id="speed-val" style="letter-spacing: 0.02em; font-size: 14px; color: #b97560;">1.0&times;</span>
+              <span id="speed-val">1.0&times;</span>
             </label>
-            <input type="range" id="speed-slider" min="0.5" max="2" step="0.1" value="1" oninput="setSpeed(this.value)"
-              style="width: 100%; accent-color: #b97560; cursor: pointer;">
-            <div style="display: flex; justify-content: space-between; font-size: 11px; color: #999; margin-top: 2px;">
+            <input type="range" id="speed-slider" min="0.5" max="2" step="0.1" value="1" oninput="setSpeed(this.value)">
+            <div class="speed-scale">
               <span>0.5&times;</span><span>1&times;</span><span>2&times;</span>
             </div>
           </div>
         </div>
 
-        <div class="group" style="margin-top: 17px; text-align: left;">
+        <div class="group">
           <h3>Execution Status</h3>
-          <div id="status-box" style="background: #fdf0ed; color: #5a4b48; border: 1px solid #f3d4cc; padding: 10px 12px; border-radius: 8px; font-family: 'Quicksand', sans-serif; font-size: 13px; min-height: 60px; line-height: 1.4;">
+          <div id="status-box">
             Select an algorithm and click "Start".
           </div>
         </div>
@@ -271,33 +263,24 @@
 
     values.forEach((value, i) => {
       const barWrap = document.createElement("div");
-      barWrap.style.display = "flex";
-      barWrap.style.flexDirection = "column";
-      barWrap.style.alignItems = "center";
+      barWrap.className = "bar-wrap";
       barWrap.style.width = `${barWidth}px`;
       barWrap.id = `bar-wrap-${i}`;
 
       const valueTag = document.createElement("div");
+      valueTag.className = "bar-value";
       valueTag.innerText = value;
-      valueTag.style.marginBottom = "6px";
-      valueTag.style.fontWeight = "700";
-      valueTag.style.fontSize = "15px";
-      valueTag.style.color = "#333";
       valueTag.id = `val-${i}`;
 
       const bar = document.createElement("div");
+      bar.className = "bar";
       bar.style.height = `${value * 5.5}px`;
-      bar.style.width = "100%";
       bar.style.background = COLOR_DEFAULT;
-      bar.style.borderRadius = "5px 5px 0 0";
-      bar.style.transition = "all 0.3s ease";
       bar.id = `bar-${i}`;
 
       const idxLabel = document.createElement("div");
+      idxLabel.className = "bar-index";
       idxLabel.innerText = i;
-      idxLabel.style.color = "#999";
-      idxLabel.style.marginTop = "6px";
-      idxLabel.style.fontSize = "12px";
 
       barWrap.appendChild(valueTag);
       barWrap.appendChild(bar);
@@ -390,11 +373,7 @@
 
     activeRun = (async () => {
       try {
-        if (currentAlgo === 'bubble') await runBubbleSort();
-        else if (currentAlgo === 'selection') await runSelectionSort();
-        else if (currentAlgo === 'insertion') await runInsertionSort();
-        else if (currentAlgo === 'merge') await runMergeSort();
-        else if (currentAlgo === 'quick') await runQuickSortRun();
+        await playSteps(currentAlgo, array.slice());
         return true;
       } catch (e) {
         if (e instanceof AbortRun) return false;   // cancelled by Restart
@@ -412,165 +391,37 @@
     sortBtn.style.opacity = "1";   // Start stays disabled until a new array is loaded
   }
 
-  /* --- ALGORITHMS --- */
+  /* --- PLAYBACK (the algorithms themselves live in sorting.py) --- */
 
-  async function runBubbleSort() {
-    let n = array.length;
-    for (let i = 0; i < n - 1; i++) {
-      for (let j = 0; j < n - i - 1; j++) {
-        setBarColor(j, COLOR_ACTIVE);
-        setBarColor(j + 1, COLOR_ACTIVE);
-        statusBox.innerHTML = `<strong>Comparing pairs:</strong> Is array[${j}] (${array[j]}) > array[${j+1}] (${array[j+1]})?`;
-        await sleep(800);
+  const COLORS = { default: COLOR_DEFAULT, active: COLOR_ACTIVE, sorted: COLOR_SORTED, mark: COLOR_MARK };
 
-        if (array[j] > array[j + 1]) {
-          statusBox.innerHTML = `<strong>Condition met:</strong> Swap ${array[j]} and ${array[j+1]}.`;
-          let temp = array[j];
-          array[j] = array[j + 1];
-          array[j + 1] = temp;
+  // Asks the backend to run the algorithm, then replays the recorded steps
+  async function playSteps(algo, values) {
+    const myRun = runToken;
+    statusBox.innerHTML = "Running " + algoMetadata[algo].title + "&hellip;";
 
-          updateVisualDisplay(j, array[j]);
-          updateVisualDisplay(j + 1, array[j + 1]);
-          await sleep(600);
-        }
-        setBarColor(j, COLOR_DEFAULT);
-        setBarColor(j + 1, COLOR_DEFAULT);
-      }
-      // the last element of this pass is now in its final place
-      setBarColor(n - i - 1, COLOR_SORTED);
+    let data;
+    try {
+      const res = await fetch("{{ url_for('sorting.sorting_steps') }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ algorithm: algo, array: values })
+      });
+      data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed.");
+    } catch (err) {
+      if (myRun !== runToken) throw new AbortRun();
+      statusBox.innerHTML = "<strong>Error:</strong> " + String(err.message || err).replace(/[<>&]/g, "");
+      return;
     }
-    statusBox.innerHTML = "<strong>Complete!</strong> Bubble sort finished.";
-  }
+    if (myRun !== runToken) throw new AbortRun();   // cancelled while waiting for the server
 
-  async function runSelectionSort() {
-    let n = array.length;
-    for (let i = 0; i < n; i++) {
-      let minIdx = i;
-      setBarColor(minIdx, COLOR_MARK);
-      for (let j = i + 1; j < n; j++) {
-        setBarColor(j, COLOR_ACTIVE);
-        statusBox.innerHTML = `<strong>Scanning:</strong> Checking if index ${j} is smaller than current min at ${minIdx}.`;
-        await sleep(600);
-        if (array[j] < array[minIdx]) {
-          setBarColor(minIdx, COLOR_DEFAULT);
-          minIdx = j;
-          setBarColor(minIdx, COLOR_MARK);
-        } else {
-          setBarColor(j, COLOR_DEFAULT);
-        }
-      }
-      if (minIdx !== i) {
-        statusBox.innerHTML = `<strong>Swapping:</strong> Found minimum. Swap index ${i} with ${minIdx}.`;
-        let temp = array[i];
-        array[i] = array[minIdx];
-        array[minIdx] = temp;
-        updateVisualDisplay(i, array[i]);
-        updateVisualDisplay(minIdx, array[minIdx]);
-        await sleep(800);
-      }
-      setBarColor(minIdx, COLOR_DEFAULT);
-      setBarColor(i, COLOR_SORTED);
+    for (const ev of data.events) {
+      if (ev.op === "color") setBarColor(ev.i, COLORS[ev.c]);
+      else if (ev.op === "set") { array[ev.i] = ev.v; updateVisualDisplay(ev.i, ev.v); }
+      else if (ev.op === "status") statusBox.innerHTML = ev.html;
+      else if (ev.op === "sleep") await sleep(ev.ms);
     }
-    statusBox.innerHTML = "<strong>Complete!</strong> Selection sort finished.";
-  }
-
-  async function runInsertionSort() {
-    let n = array.length;
-    for (let i = 1; i < n; i++) {
-      let key = array[i];
-      let j = i - 1;
-      setBarColor(i, COLOR_MARK);
-      statusBox.innerHTML = `<strong>Holding Key:</strong> Inserting value ${key} into the sorted portion.`;
-      await sleep(800);
-
-      while (j >= 0 && array[j] > key) {
-        setBarColor(j, COLOR_ACTIVE);
-        array[j + 1] = array[j];
-        updateVisualDisplay(j + 1, array[j + 1]);
-        statusBox.innerHTML = `<strong>Shifting:</strong> Shifting ${array[j]} to the right.`;
-        await sleep(600);
-        setBarColor(j, COLOR_DEFAULT);
-        j = j - 1;
-      }
-      array[j + 1] = key;
-      updateVisualDisplay(j + 1, key);
-      setBarColor(i, COLOR_DEFAULT);
-    }
-    statusBox.innerHTML = "<strong>Complete!</strong> Insertion sort finished.";
-  }
-
-  async function runMergeSort() {
-    statusBox.innerHTML = "<strong>Divide & Conquer:</strong> Splitting the array and merging sorted halves.";
-    await mergeSortSplit(0, array.length - 1);
-    statusBox.innerHTML = "<strong>Complete!</strong> Merge sort finished.";
-  }
-
-  async function mergeSortSplit(l, r) {
-    if (l >= r) return;
-    let m = Math.floor((l + r) / 2);
-    await mergeSortSplit(l, m);
-    await mergeSortSplit(m + 1, r);
-    await mergeCombine(l, m, r);
-  }
-
-  async function mergeCombine(l, m, r) {
-    let res = [];
-    let i = l, j = m + 1;
-    while (i <= m && j <= r) {
-      setBarColor(i, COLOR_ACTIVE);
-      setBarColor(j, COLOR_ACTIVE);
-      await sleep(400);
-      if (array[i] <= array[j]) { res.push(array[i]); setBarColor(i, COLOR_DEFAULT); i++; }
-      else { res.push(array[j]); setBarColor(j, COLOR_DEFAULT); j++; }
-      setBarColor(i, COLOR_DEFAULT);
-      setBarColor(j, COLOR_DEFAULT);
-    }
-    while (i <= m) res.push(array[i++]);
-    while (j <= r) res.push(array[j++]);
-    for (let k = 0; k < res.length; k++) {
-      array[l + k] = res[k];
-      updateVisualDisplay(l + k, array[l + k]);
-      setBarColor(l + k, COLOR_MARK);
-      await sleep(300);
-      setBarColor(l + k, COLOR_DEFAULT);
-    }
-  }
-
-  async function runQuickSortRun() {
-    statusBox.innerHTML = "<strong>Partitioning:</strong> Choosing pivots to split the array into regions.";
-    await quickSplitting(0, array.length - 1);
-    statusBox.innerHTML = "<strong>Complete!</strong> Quicksort finished.";
-  }
-
-  async function quickSplitting(low, high) {
-    if (low >= high) return;
-    let pIdx = await quickPartition(low, high);
-    await quickSplitting(low, pIdx - 1);
-    await quickSplitting(pIdx + 1, high);
-  }
-
-  async function quickPartition(low, high) {
-    let pivot = array[high];
-    setBarColor(high, COLOR_MARK);
-    let i = low - 1;
-    for (let j = low; j < high; j++) {
-      setBarColor(j, COLOR_ACTIVE);
-      if (array[j] < pivot) {
-        i++;
-        let t = array[i]; array[i] = array[j]; array[j] = t;
-        updateVisualDisplay(i, array[i]);
-        updateVisualDisplay(j, array[j]);
-      }
-      await sleep(500);
-      setBarColor(j, COLOR_DEFAULT);
-    }
-    let t = array[i + 1];
-    array[i + 1] = array[high];
-    array[high] = t;
-    updateVisualDisplay(i + 1, array[i + 1]);
-    updateVisualDisplay(high, array[high]);
-    setBarColor(high, COLOR_DEFAULT);
-    return i + 1;
   }
 
   // Initialize canvas

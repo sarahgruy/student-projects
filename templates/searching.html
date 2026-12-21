@@ -1,0 +1,469 @@
+{% extends 'base.html' %}
+{% block title %}Search Visualizer{% endblock %}
+{% block bodyclass %}page-tool page-sort page-search{% endblock %}
+
+{% block content %}
+
+<section class="tool-card ll st" id="search-root"
+  data-order='{{ order|tojson }}'
+  data-info='{{ info|tojson }}'
+  data-max-value="{{ max_value }}"
+  data-max-items="{{ max_items }}"
+  data-steps-url="{{ url_for('search.search_steps') }}">
+  <div class="back-row"><a class="back-link" href="{{ url_for('works') }}">&larr; Back to Works</a></div>
+  <h1 id="algo-title">{{ info[order[0]].title }}</h1>
+  <p class="welcome" id="algo-desc">{{ info[order[0]].desc }}</p>
+
+  <!-- Algorithm tabs -->
+  <div id="algo-nav">
+    {% for key in order %}
+    <button class="b {{ 'add' if loop.first else 'btn-outline' }}" id="nav-{{ key }}" onclick="switchAlgorithm('{{ key }}')">{{ info[key].title }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="sort-grid">
+
+    <!-- Visualizer -->
+    <section class="panel viz-panel">
+      <h2>Visualization</h2>
+      <div class="viz-stage">
+        <div id="result-banner" class="result-banner" aria-live="polite"></div>
+        <div id="visualizer-container"></div>
+      </div>
+      <div class="legend">
+        <span><i class="dot-active"></i>Checking</span>
+        <span><i class="dot-found"></i>Found</span>
+        <span><i class="dot-out"></i>Ruled out</span>
+      </div>
+    </section>
+
+    <!-- Controls & status -->
+    <div class="controls-col">
+      <section class="panel controls-panel">
+        <h2 class="controls-title">Controls</h2>
+        <div class="controls-stack">
+          <button id="generate-btn" class="sort-btn-solid" onclick="generateSortedArray()">
+            Generate Sorted Array
+          </button>
+
+          <!-- Custom array input -->
+          <div class="custom-wrap">
+            <label for="custom-input" class="field-label">Your Own Array</label>
+            <div class="custom-row">
+              <input type="text" id="custom-input" placeholder="e.g. 4,12,19,31,45" autocomplete="off" inputmode="numeric" maxlength="200"
+                oninput="this.value = this.value.replace(/[^0-9,; ]/g, '')"
+                onkeydown="if (event.key === 'Enter') applyCustomArray()">
+              <button id="custom-btn" onclick="applyCustomArray()">Set</button>
+            </div>
+            <div class="field-hint">Numbers only, 1&ndash;{{ max_value }}, no repeats, up to {{ max_items }} of them. They are sorted for you.</div>
+          </div>
+
+          <!-- Target -->
+          <div class="custom-wrap">
+            <label for="target-input" class="field-label">Target</label>
+            <input type="text" id="target-input" placeholder="Number to find" autocomplete="off" inputmode="numeric" maxlength="{{ max_value|string|length }}"
+              oninput="this.value = this.value.replace(/\D/g, '')"
+              onkeydown="if (event.key === 'Enter') startSearchRun()">
+          </div>
+
+          <button id="search-btn" class="sort-btn-outline" onclick="startSearchRun()">
+            Start Linear Search
+          </button>
+
+          <!-- Pause / Play + Restart -->
+          <div class="ctl-row">
+            <button id="pause-btn" class="sort-btn-small" onclick="togglePause()" disabled>
+              &#10074;&#10074; Pause
+            </button>
+            <button id="restart-btn" class="sort-btn-small" onclick="restartRun()" disabled>
+              &#8635; Restart
+            </button>
+          </div>
+
+          <!-- Speed (0.5x - 2.0x) -->
+          <div class="speed-wrap">
+            <label for="speed-slider" class="field-label speed-label">
+              <span>Speed</span>
+              <span id="speed-val">1.0&times;</span>
+            </label>
+            <input type="range" id="speed-slider" min="0.5" max="2" step="0.1" value="1" oninput="setSpeed(this.value)">
+            <div class="speed-scale">
+              <span>0.5&times;</span><span>1&times;</span><span>2&times;</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Execution Status</h3>
+          <div id="status-box">
+            Pick a target and click "Start".
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Everything about each algorithm (title, description, steps, code) comes from search.py
+  const root = document.getElementById("search-root");
+  const ORDER = JSON.parse(root.dataset.order);
+  const algoMetadata = JSON.parse(root.dataset.info);
+  const MAX_VALUE = parseInt(root.dataset.maxValue, 10);
+  const MAX_ITEMS = parseInt(root.dataset.maxItems, 10);
+  const STEPS_URL = root.dataset.stepsUrl;
+
+  let currentAlgo = ORDER[0];
+  let array = [];
+  let isRunning = false;
+  const container = document.getElementById("visualizer-container");
+  const statusBox = document.getElementById("status-box");
+  const searchBtn = document.getElementById("search-btn");
+  const generateBtn = document.getElementById("generate-btn");
+  const targetInput = document.getElementById("target-input");
+
+  // Bar colors
+  const COLOR_DEFAULT = "#29b6f6";  // blue (idle)
+  const COLOR_ACTIVE  = "#e06666";  // red (being checked)
+  const COLOR_FOUND   = "#66bb6a";  // green (the target)
+  const COLORS = { default: COLOR_DEFAULT, active: COLOR_ACTIVE, found: COLOR_FOUND };
+
+  // Playback speed, controlled by the slider (0.5x - 2.0x). 1x = the normal pace.
+  const BASE_SLOWDOWN = 2;
+  let speed = 1;
+  let isPaused = false;
+  let resumeWaiters = [];
+  const pauseBtn = document.getElementById("pause-btn");
+  const restartBtn = document.getElementById("restart-btn");
+
+  // Restart support: every run has a token; bumping it cancels the run in progress
+  let runToken = 0;
+  let hasRun = false;
+  let activeRun = null;
+  let isRestarting = false;
+  class AbortRun extends Error {}
+
+  const MIN_ITEMS = 2;
+
+  // Waits `ms` (at 1x pace). Stops counting while paused and follows speed changes live.
+  async function sleep(ms) {
+    const myRun = runToken;
+    let remaining = ms * BASE_SLOWDOWN;
+    const TICK = 40;
+    while (remaining > 0) {
+      if (isPaused) await new Promise((resolve) => resumeWaiters.push(resolve));
+      if (myRun !== runToken) throw new AbortRun();
+      await new Promise((resolve) => setTimeout(resolve, TICK));
+      if (myRun !== runToken) throw new AbortRun();
+      if (!isPaused) remaining -= TICK * speed;
+    }
+    if (myRun !== runToken) throw new AbortRun();
+  }
+
+  function setSpeed(value) {
+    speed = parseFloat(value);
+    document.getElementById("speed-val").innerHTML = speed.toFixed(1) + "&times;";
+  }
+
+  function togglePause() {
+    if (!isRunning) return;
+    isPaused = !isPaused;
+    if (isPaused) {
+      pauseBtn.innerHTML = "&#9654; Play";
+      setControlsLocked(false);   // paused = not actively searching, so other controls are usable
+      setSearchBtnLocked(false);
+    } else {
+      pauseBtn.innerHTML = "&#10074;&#10074; Pause";
+      setControlsLocked(true);
+      setSearchBtnLocked(true);
+      resumeWaiters.forEach((resolve) => resolve());
+      resumeWaiters = [];
+    }
+  }
+
+  function setPauseBtnEnabled(on) {
+    pauseBtn.disabled = !on;
+    pauseBtn.style.opacity = on ? "1" : "0.5";
+    pauseBtn.style.cursor = on ? "pointer" : "default";
+    if (!on) { isPaused = false; pauseBtn.innerHTML = "&#10074;&#10074; Pause"; }
+  }
+
+  function setRestartBtnEnabled(on) {
+    restartBtn.disabled = !on;
+    restartBtn.style.opacity = on ? "1" : "0.5";
+    restartBtn.style.cursor = on ? "pointer" : "default";
+  }
+
+  // Locks / unlocks Generate, the array and target inputs and the algorithm tabs
+  function setControlsLocked(locked) {
+    generateBtn.disabled = locked;
+    generateBtn.style.opacity = locked ? "0.6" : "1";
+    const customInput = document.getElementById("custom-input");
+    const customBtn = document.getElementById("custom-btn");
+    customInput.disabled = customBtn.disabled = targetInput.disabled = locked;
+    customBtn.style.opacity = customInput.style.opacity = targetInput.style.opacity = locked ? "0.6" : "1";
+    ORDER.forEach((k) => {
+      const btn = document.getElementById(`nav-${k}`);
+      btn.disabled = locked;
+      btn.style.opacity = locked ? "0.6" : "1";
+    });
+  }
+
+  function setSearchBtnLocked(locked) {
+    searchBtn.disabled = locked;
+    searchBtn.style.opacity = locked ? "0.6" : "1";
+  }
+
+  function updateSearchBtnLabel() {
+    searchBtn.innerText = `Start ${algoMetadata[currentAlgo].title}`;
+  }
+
+  // Stops a run that is paused (or running) so something else can take over
+  async function cancelRun() {
+    if (!isRunning) return;
+    runToken++;
+    resumeWaiters.forEach((resolve) => resolve());
+    resumeWaiters = [];
+    isPaused = false;
+    if (activeRun) { try { await activeRun; } catch (e) {} }
+    isRunning = false;
+    setPauseBtnEnabled(false);
+    setControlsLocked(false);
+    setSearchBtnLocked(false);
+  }
+
+  // The Found / Not found message at the top of the visualization ("" hides it)
+  const banner = document.getElementById("result-banner");
+  function setBanner(kind, html) {
+    banner.className = "result-banner" + (kind ? " " + kind : "");
+    banner.innerHTML = html || "";
+  }
+
+  // Back to plain blue boxes with nothing faded
+  function resetBars() {
+    setBanner("", "");
+    for (let i = 0; i < array.length; i++) {
+      setBarColor(i, COLOR_DEFAULT);
+      const wrap = document.getElementById(`cell-wrap-${i}`);
+      if (wrap) wrap.classList.remove("dim");
+    }
+  }
+
+  // Fades every box outside lo..hi (those can no longer hold the target)
+  function applyRange(lo, hi) {
+    for (let i = 0; i < array.length; i++) {
+      const wrap = document.getElementById(`cell-wrap-${i}`);
+      if (wrap) wrap.classList.toggle("dim", i < lo || i > hi);
+    }
+  }
+
+  async function restartRun() {
+    if (!hasRun || isRestarting) return;
+    isRestarting = true;
+    runToken++;
+    resumeWaiters.forEach((resolve) => resolve());
+    resumeWaiters = [];
+    isPaused = false;
+    pauseBtn.innerHTML = "&#10074;&#10074; Pause";
+    if (activeRun) { try { await activeRun; } catch (e) {} }
+    resetBars();
+    isRunning = false;
+    isRestarting = false;
+    startSearchRun();
+  }
+
+  // Fills the title and description for an algorithm
+  function showLesson(key) {
+    document.getElementById("algo-title").innerText = algoMetadata[key].title;
+    document.getElementById("algo-desc").innerText = algoMetadata[key].desc;
+  }
+
+  async function switchAlgorithm(algoKey) {
+    if (isRunning && !isPaused) return;
+    await cancelRun();
+    currentAlgo = algoKey;
+
+    ORDER.forEach(k => {
+      document.getElementById(`nav-${k}`).className = (k === algoKey) ? "b add" : "b btn-outline";
+    });
+
+    showLesson(algoKey);
+    updateSearchBtnLabel();
+    resetBars();            // keeps the same array and target
+    hasRun = false;
+    setRestartBtnEnabled(false);
+    statusBox.innerHTML = `Switched to ${algoMetadata[algoKey].title}. Same array, ready to search.`;
+  }
+
+  // Draws one box per value (the value inside, its index underneath)
+  function buildBars(values) {
+    array = values.slice();
+    hasRun = false;
+    setRestartBtnEnabled(false);
+    container.innerHTML = "";
+    // the more numbers, the smaller the boxes
+    const size = values.length <= 10 ? 64 : values.length <= 24 ? 52 : 42;
+    container.style.setProperty("--cell", `${size}px`);
+
+    values.forEach((value, i) => {
+      const wrap = document.createElement("div");
+      wrap.className = "cell-wrap";
+      wrap.id = `cell-wrap-${i}`;
+
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.id = `cell-${i}`;
+      cell.style.background = COLOR_DEFAULT;
+      cell.textContent = value;
+
+      const idxLabel = document.createElement("div");
+      idxLabel.className = "cell-index";
+      idxLabel.textContent = i;
+
+      wrap.appendChild(cell);
+      wrap.appendChild(idxLabel);
+      container.appendChild(wrap);
+    });
+    searchBtn.disabled = false;
+  }
+
+  async function generateSortedArray() {
+    if (isRunning && !isPaused) return;
+    await cancelRun();
+    const pool = Array.from({ length: MAX_VALUE }, (_, i) => i + 1);
+    for (let i = pool.length - 1; i > 0; i--) {          // shuffle, then keep 8 different numbers
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const values = pool.slice(0, 10).sort((a, b) => a - b);
+    buildBars(values);
+    targetInput.value = values[Math.floor(Math.random() * values.length)];
+    statusBox.innerHTML = `Generated a sorted array. Target is ${targetInput.value}. Ready to run ${algoMetadata[currentAlgo].title}.`;
+  }
+
+  // Reads "23,16,50,35" from the input box, sorts it and shows it on the board
+  async function applyCustomArray() {
+    if (isRunning && !isPaused) return;
+    const input = document.getElementById("custom-input");
+    const parts = input.value.split(/[\s,;]+/).filter(p => p !== "");
+
+    if (parts.length < MIN_ITEMS) {
+      statusBox.innerHTML = "<strong>Invalid input:</strong> Enter at least 2 numbers separated by commas, e.g. 4,12,19,31,45.";
+      return;
+    }
+    if (parts.length > MAX_ITEMS) {
+      statusBox.innerHTML = `<strong>Too many values:</strong> You entered ${parts.length}. The maximum is ${MAX_ITEMS}.`;
+      return;
+    }
+    const values = [];
+    for (const p of parts) {
+      if (!/^\d+$/.test(p)) {
+        statusBox.innerHTML = `<strong>Invalid input:</strong> "${p.replace(/[<>&"]/g, "")}" is not a whole number.`;
+        return;
+      }
+      const n = parseInt(p, 10);
+      if (n < 1 || n > MAX_VALUE) {
+        statusBox.innerHTML = `<strong>Out of range:</strong> ${n} is not allowed. Values must be between 1 and ${MAX_VALUE}.`;
+        return;
+      }
+      if (values.includes(n)) {
+        statusBox.innerHTML = `<strong>Repeated value:</strong> ${n} appears more than once. Use each number only once.`;
+        return;
+      }
+      values.push(n);
+    }
+    values.sort((a, b) => a - b);
+
+    await cancelRun();   // only cancel a paused run once the input is known to be valid
+    buildBars(values);
+    if (targetInput.value === "") targetInput.value = values[Math.floor(values.length / 2)];
+    statusBox.innerHTML = `Loaded your array, sorted: [${values.join(", ")}]. Ready to run ${algoMetadata[currentAlgo].title}.`;
+  }
+
+  function setBarColor(index, color) {
+    const el = document.getElementById(`cell-${index}`);
+    if (el) el.style.background = color;
+  }
+
+  // Returns the target as a number, or null (and says why in the status box)
+  function readTarget() {
+    const raw = targetInput.value.trim();
+    if (!/^\d+$/.test(raw) || parseInt(raw, 10) < 1 || parseInt(raw, 10) > MAX_VALUE) {
+      statusBox.innerHTML = `<strong>Invalid target:</strong> Enter a whole number from 1 to ${MAX_VALUE}.`;
+      return null;
+    }
+    return parseInt(raw, 10);
+  }
+
+  async function startSearchRun() {
+    if (isRunning && !isPaused) return;
+    const target = readTarget();
+    if (target === null) return;
+    if (isRunning) await cancelRun();   // Start pressed while paused: drop the paused run, begin a new one
+    isRunning = true;
+    hasRun = true;
+    setSearchBtnLocked(true);
+    setControlsLocked(true);
+    setPauseBtnEnabled(true);
+    setRestartBtnEnabled(true);
+    resetBars();
+
+    activeRun = (async () => {
+      try {
+        await playSteps(currentAlgo, array.slice(), target);
+        return true;
+      } catch (e) {
+        if (e instanceof AbortRun) return false;   // cancelled by Restart
+        throw e;
+      }
+    })();
+    const finished = await activeRun;
+    if (!finished) return;                         // Restart takes over from here
+
+    isRunning = false;
+    setPauseBtnEnabled(false);
+    setControlsLocked(false);
+    setSearchBtnLocked(false);                     // search again with another target if you like
+  }
+
+  /* --- PLAYBACK (the algorithms themselves live in search.py) --- */
+
+  // Asks the backend to run the algorithm, then replays the recorded steps
+  async function playSteps(algo, values, target) {
+    const myRun = runToken;
+    statusBox.innerHTML = `Running ${algoMetadata[algo].title} for ${target}&hellip;`;
+    setBanner("searching", `Looking for ${target}&hellip;`);
+
+    let data;
+    try {
+      const res = await fetch(STEPS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ algorithm: algo, array: values, target: target })
+      });
+      data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed.");
+    } catch (err) {
+      if (myRun !== runToken) throw new AbortRun();
+      setBanner("", "");
+      statusBox.innerHTML = "<strong>Error:</strong> " + String(err.message || err).replace(/[<>&]/g, "");
+      return;
+    }
+    if (myRun !== runToken) throw new AbortRun();   // cancelled while waiting for the server
+
+    for (const ev of data.events) {
+      if (ev.op === "color") setBarColor(ev.i, COLORS[ev.c]);
+      else if (ev.op === "range") applyRange(ev.lo, ev.hi);
+      else if (ev.op === "status") statusBox.innerHTML = ev.html;
+      else if (ev.op === "sleep") await sleep(ev.ms);
+    }
+    if (data.index >= 0) setBanner("found", `Found! ${target} is at index ${data.index}`);
+    else setBanner("missing", `Not found. ${target} is not in the array`);
+  }
+
+  // Initialize canvas
+  showLesson(currentAlgo);
+  updateSearchBtnLabel();
+  generateSortedArray();
+</script>
+{% endblock %}

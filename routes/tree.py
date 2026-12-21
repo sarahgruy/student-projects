@@ -9,7 +9,6 @@ class Node:
 
 
 class BinaryTree:
-    """A general binary tree: you choose which parent each new node goes under."""
 
     def __init__(self, root_data=None):
         self.root = Node(root_data) if root_data is not None else None
