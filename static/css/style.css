@@ -179,7 +179,7 @@ img{max-width:100%}
   display:block;max-width:660px;margin:22px auto;padding:13px 22px;text-align:center;color:var(--muted);
   border:1.5px dashed var(--gold);border-radius:14px;background:rgba(255,250,245,.7);font-size:1.1rem;
 }
-.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:48px 24px;margin-top:56px}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:48px 24px;margin-top:56px}
 .work-card{
   position:relative;display:block;text-decoration:none;color:var(--ink);padding:12px 12px 6px;border-radius:8px;
   background:var(--paper);box-shadow:var(--shadow);transition:transform .25s,box-shadow .25s;
@@ -854,3 +854,35 @@ input:focus,textarea:focus{outline:none;border-color:var(--terracotta);box-shado
 .page-search .result-banner.searching{background:#fff;border-color:#e3d3cc;color:#5a4b48}
 .page-search .result-banner.found{background:#e8f0e1;border-color:#66bb6a;color:#33432c}
 .page-search .result-banner.missing{background:#fbe3df;border-color:#e3a79d;color:#8a2f22}
+
+
+/* =========================================================
+      GRAPH (works page)
+   ========================================================= */
+
+/* The picture of the graph (reuses .tree-scroll / .tree-wrap above) */
+.graph-edge { fill: none; stroke: #d9b5a8; stroke-width: 2; }
+.graph-edge.new { stroke: #b97560; stroke-width: 3; }
+.graph-edge.found { stroke: #d4826a; stroke-width: 3; }
+.graph-arrow polygon { fill: #d9b5a8; }
+.graph-arrow.new polygon { fill: #b97560; }
+.graph-arrow.found polygon { fill: #d4826a; }
+.graph-weight { fill: #8a5a4a; font-family: 'Quicksand', sans-serif; font-size: 12px; font-weight: 700; }
+.graph-weight.halo { fill: #fff; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+.graph-node circle { fill: #f7e3dc; stroke: #b97560; stroke-width: 2; transition: fill .2s; }
+.graph-node text { fill: #6b4a3f; font-family: 'Quicksand', sans-serif; font-size: 14px; font-weight: 700; }
+.graph-node.new circle { fill: #b97560; }
+.graph-node.new text { fill: #fff; }
+.graph-node.found circle { fill: #e9a894; }
+.graph-node.nbr circle { fill: #f3cfc3; stroke: #d4826a; }
+
+/* Text boxes under the picture (dictionary, edges, weights) */
+.trav-box.repr { text-align: left; font-size: 13px; word-break: break-word; }
+.trav-box.repr b { font-family: 'Quicksand', sans-serif; }
+.trav-box.repr { font-family: ui-monospace, Consolas, monospace; }
+
+/* From / To / Weight row and the two-way tick box */
+.st .fields.three { grid-template-columns: 1fr 1fr 1fr; }
+.st .check { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px;
+             font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 500; color: #6f5a50; cursor: pointer; }
+.st .check input { width: auto; accent-color: #b97560; }

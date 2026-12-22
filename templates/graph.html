@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Graph{% endblock %}
+{% block bodyclass %}page-tool page-stack{% endblock %}
+{% block content %}
+
+<section class="tool-card ll st">
+  <div class="back-row"><a class="back-link" href="{{ url_for('works') }}">&larr; Back to Works</a></div>
+  <h1>Graph</h1>
+  <p class="welcome">A graph is a set of vertices joined by edges. Here every edge is an arrow with an optional weight (a weight of 0 means no weight). Add vertices and edges, then walk through the graph from any vertex.</p>
+
+    {# messages #}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for kind, msg in messages %}<div class="result {{ kind }}" role="status">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+
+    {# graph #}
+    <div class="grid wide-ops">
+        <section class="panel">
+            <h2>The Graph</h2>
+            <div class="stats">
+                <span>Vertices <b>{{ size }}</b></span>
+                <span>Edges <b>{{ edge_count }}</b></span>
+            </div>
+            <div class="stack-wrap tree-wrap">
+                {% if drawing.nodes %}
+                    <div class="tree-scroll">
+                        <svg width="{{ drawing.width }}" height="{{ drawing.height }}"
+                             style="max-width: 100%; height: auto;"
+                             viewBox="0 0 {{ drawing.width }} {{ drawing.height }}" role="img" aria-label="Graph">
+                            <defs>
+                                <marker id="arrow" class="graph-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><polygon points="0,0 10,5 0,10"/></marker>
+                                <marker id="arrow-new" class="graph-arrow new" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><polygon points="0,0 10,5 0,10"/></marker>
+                                <marker id="arrow-found" class="graph-arrow found" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><polygon points="0,0 10,5 0,10"/></marker>
+                            </defs>
+                            {% for e in drawing.edges %}
+                                <path class="graph-edge {{ e.state }}" d="{{ e.d }}" marker-end="url(#arrow{{ '-' ~ e.state if e.state else '' }})"/>
+                            {% endfor %}
+                            {% for e in drawing.edges if e.label %}
+                                <text class="graph-weight halo" x="{{ e.label.x }}" y="{{ e.label.y }}" text-anchor="middle" dominant-baseline="central">{{ e.label.text }}</text>
+                                <text class="graph-weight" x="{{ e.label.x }}" y="{{ e.label.y }}" text-anchor="middle" dominant-baseline="central">{{ e.label.text }}</text>
+                            {% endfor %}
+                            {% for n in drawing.nodes %}
+                                <g class="graph-node {{ n.state }}">
+                                    <circle cx="{{ n.x }}" cy="{{ n.y }}" r="{{ drawing.r }}"/>
+                                    <text x="{{ n.x }}" y="{{ n.y }}" text-anchor="middle" dominant-baseline="central">{{ n.data }}</text>
+                                </g>
+                            {% endfor %}
+                        </svg>
+                    </div>
+                {% else %}
+                    <p class="empty">The graph is empty. Add a vertex or an edge, or load a sample.</p>
+                {% endif %}
+            </div>
+            {% if traversal %}
+                <div class="trav-box"><b>{{ trav_name }} from {{ trav_start }}:</b> {{ traversal|join(', ') }}</div>
+            {% endif %}
+            {% if size %}
+                <div class="trav-box repr"><b>Dictionary representation:</b> {{ dictionary }}</div>
+                <div class="trav-box repr"><b>Generated edges:</b> {{ edges }}</div>
+                {% if weighted %}
+                    <div class="trav-box repr"><b>Weights:</b> {{ weighted|join(', ') }}</div>
+                {% endif %}
+            {% endif %}
+        </section>
+
+        <div>
+            <section class="panel">
+                <h2>Operations</h2>
+                <form method="post" action="{{ url_for('graph.graph_page') }}">
+                    {# Pressing Enter in a text box: adds an edge if From/To are filled in, otherwise a vertex #}
+                    <button class="sr" type="submit" name="action" value="enter" tabindex="-1" aria-hidden="true">Go</button>
+                    <div class="fields one">
+                        <div><label for="value">Vertex</label>
+                            <input type="text" id="value" name="value" autocomplete="off" autofocus maxlength="5" placeholder="e.g. A (max 5 characters)"></div>
+                    </div>
+                    <div class="fields three" style="margin-top: 18px;">
+                        <div><label for="src">From</label>
+                            <input type="text" id="src" name="src" autocomplete="off" maxlength="5" placeholder="e.g. A"></div>
+                        <div><label for="dst">To</label>
+                            <input type="text" id="dst" name="dst" autocomplete="off" maxlength="5" placeholder="e.g. B"></div>
+                        <div><label for="weight">Weight</label>
+                            <input type="text" id="weight" name="weight" autocomplete="off" inputmode="numeric" maxlength="3" placeholder="0"
+                                   oninput="this.value = this.value.replace(/\D/g, '')"></div>
+                    </div>
+                    <label class="check"><input type="checkbox" name="two_way" value="1"> Two-way (add or remove both directions)</label>
+                    <div class="group"><h3>Add</h3>
+                        <div class="btns one-line">
+                            <button class="b add" type="submit" name="action" value="add_vertex"{% if size >= 10 %} disabled title="The demo graph holds up to 10 vertices."{% endif %}>Add Vertex</button>
+                            <button class="b add" type="submit" name="action" value="add_edge">Add Edge</button>
+                        </div>
+                    </div>
+                    <div class="group"><h3>Remove</h3>
+                        <div class="btns one-line">
+                            <button class="b del" type="submit" name="action" value="remove_vertex">Remove Vertex</button>
+                            <button class="b del" type="submit" name="action" value="remove_edge">Remove Edge</button>
+                        </div>
+                    </div>
+                    <div class="group"><h3>Find</h3>
+                        <div class="btns one-line">
+                            <button class="b" type="submit" name="action" value="neighbors">Neighbors</button>
+                            <button class="b" type="submit" name="action" value="weight">Get Weight</button>
+                        </div>
+                    </div>
+                    <div class="group"><h3>Walk (starts at the Vertex above, or the first one)</h3>
+                        <div class="btns one-line">
+                            <button class="b" type="submit" name="action" value="bfs">Breadth-first</button>
+                            <button class="b" type="submit" name="action" value="dfs">Depth-first</button>
+                        </div>
+                    </div>
+                    <div class="group"><h3>Graph</h3>
+                        <div class="btns">
+                            <button class="b" type="submit" name="action" value="sample_weighted">Weighted sample</button>
+                            <button class="b" type="submit" name="action" value="sample_dict">Dictionary sample</button>
+                            <button class="b" type="submit" name="action" value="clear">Clear graph</button>
+                        </div>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </div>
+</section>
+{% endblock %}

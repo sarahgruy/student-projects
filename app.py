@@ -10,6 +10,7 @@ from routes.queue_dq import queue_bp
 from routes.sort import sorting_bp
 from routes.search import search_bp
 from routes.tree import tree_bp
+from routes.graph import graph_bp
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key")
@@ -20,6 +21,7 @@ app.register_blueprint(queue_bp)
 app.register_blueprint(sorting_bp)
 app.register_blueprint(search_bp)
 app.register_blueprint(tree_bp)
+app.register_blueprint(graph_bp)
 
 @app.context_processor
 def inject_globals():

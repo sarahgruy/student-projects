@@ -335,7 +335,7 @@
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    const values = pool.slice(0, 10).sort((a, b) => a - b);
+    const values = pool.slice(0, 14).sort((a, b) => a - b);
     buildBars(values);
     targetInput.value = values[Math.floor(Math.random() * values.length)];
     statusBox.innerHTML = `Generated a sorted array. Target is ${targetInput.value}. Ready to run ${algoMetadata[currentAlgo].title}.`;
